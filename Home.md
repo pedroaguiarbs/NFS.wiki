@@ -51,8 +51,11 @@ Comando: #nano /etc/hosts.deny
 Escreveremos as seguintes linhas:
 
 portmap: ALL
+
 lockd: ALL
+
 mountd: ALL
+
 rquotad: ALL
 
 Dessa forma 
@@ -64,8 +67,11 @@ Comando: #nano /etc/hosts.allow
 Escreveremos as seguintes linhas:
 
 portmap: 192.168.2.0/24
+
 lockd: 192.168.2.0/24
+
 rquotad 192.168.2.0/24
+
 mountd: 192.168.2.0/24
 statd: 192.168.2.0/24
 
