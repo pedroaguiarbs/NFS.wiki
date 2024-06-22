@@ -1,92 +1,133 @@
+# NFS
 
-### Instalando o NFS
-Comando: #sudo apt-get install nfs-kernel-server
+## 1. Introdução
 
-Terminando a instalação dessa forma 
-![image](https://github.com/pedroaguiarbs/NFS/assets/97918580/8f4ebaa9-30c1-4323-8abe-28729966a282)
+Um serviço NFS (Network File System) é um protocolo padrão utilizado para compartilhamento de arquivos em redes de computadores. Ele permite que um sistema operacional cliente acesse arquivos que estão armazenados em servidores remotos como se estivessem localmente disponíveis. Em resumo, o NFS facilita o compartilhamento de arquivos entre sistemas na rede, permitindo colaboração e acesso eficiente aos dados, seja em ambientes domésticos ou empresariais. Nesse projeto, vamos realizar a configuração de um Servidor e Cliente NFS. O servidor será montado em uma distribuição Linux Ubuntu 22.04 e o cliente em uma distribuição Linux chamada Pop OS. 
 
-Lembrando que a instalação deve ser feita nas duas máquinas (cliente e servidor) 
+O trabalho em um primeiro momento estava sendo devolvido em dupla. Porém, enfrentamos diversos problemas ao tentar conectar o Cliente e o Servidor em redes diferentes, o que estava “prendendo” bastante o andamento da atividade. Por conta disso, o tutorial a seguir será totalmente feito no meu computador. Onde o Servidor é um subsistema Linux da minha máquina Principal, e o cliente é uma máquina virtual. Dito isso, vamos lá?!
 
-### Configuração 
-Vamos entrar no modo sudo su para termos permissão de executar os comandos.
-Comando: #sudo su
+---
 
-Agora vamos prosseguir
+## 2. Configurando o Servidor NFS
 
-Devemos criar uma pasta que vai ser o nosso ponto de montagem 
-Comando: #mkdir /compartilhada
+1. Primeiro vamos fazer a instalação e configuração dos pacotes necessários. Vamos instalar o pacote `nfs-kernel-server`. Mas antes, é sempre bom atualizar os pacotes da própria máquina.
 
-A pasta pode ter qualquer nome, escolherei compartilhada pela função que ela vai desempenhar  
+```bash
+sudo apt update
+sudo apt install nfs-kernel-server
+```
 
-![image](https://github.com/pedroaguiarbs/NFS/assets/97918580/fb73b149-e8e9-4e5f-bf74-c5dc462e3a06)
+1. Crie um diretório de compartilhamento para o servidor
 
-Criei também uma pasta nfs, para guardar as pastas compartilhadas 
+```bash
+sudo mkdir -p /mnt/sharefolder
+```
 
-Vamos dar permissão geral 
-Comando: #chmod 777 compartilhada 
+1. Mude a propriedade do diretório para `nobody:nogroup`, já que o NFS traduz operações de root para essas credenciais por segurança:
 
-![image](https://github.com/pedroaguiarbs/NFS/assets/97918580/233c6d5a-9cdb-4148-966f-65e18f624164)
+```bash
+sudo chown nobody:nogroup /mnt/sharefolder
+```
 
-**Observação** Estamos em ambiente acadêmico, a ideia é ser didático, não necessariamente estamos dando um padrão seguro, avalie cada situação de implementação. 
+1. Abra o arquivo `/etc/exports` para configurar o compartilhamento:
 
-Agora vamos editar o arquivo exports na pasta etc/
-Comando: #nano /etc/exports
+```bash
+sudo nano /etc/exports
+```
 
-O arquivo está dessa forma 
-![image](https://github.com/pedroaguiarbs/NFS/assets/97918580/155c3bce-0beb-4320-8c81-99d6c00dc0c0)
+1. Adicione a seguinte linha para compartilhar o diretório, substituindo `192.168.245.128` pelo IP do cliente:
 
-Nessa arquivo vamos indicar a forma de trabalho da nossa pasta compartilhada.
+```bash
+/mnt/sharefolder *(rw,sync,no_subtree_check)
+```
+<img src="https://github.com/pedroaguiarbs/NFS/assets/68868816/7dfb02b1-3ce5-4bdb-a441-9de1c1882960" height="450px">
 
-Escreveremos a seguinte linha:
-/home/user/nfs/compartilhada *(rw,sync,no_subtree_check,no_root_squash)
+1. Agora, vamos alterar o arquivo hosts.deny com o comando abaixo. Fazendo isso, vamos escrever as negações do arquivo.
 
-Dessa forma 
-![image](https://github.com/pedroaguiarbs/NFS/assets/97918580/6caf2345-583f-456d-a5b1-d0064cce6364)
+```bash
+sudo nano /etc/hosts.deny
+```
+<img src="https://github.com/pedroaguiarbs/NFS/assets/68868816/27b877c6-9377-40c8-ab2f-b1affc5f8043" height="450px">
 
-Isso permitirá leitura e escrita automática na pasta. 
+1. Com o comando abaixo no arquivo hosts.allow, vamos escrever as linhas abaixo
 
-O próximo arquivo é p hosts.deny, onde vamos escrever negações. 
-Comando: #nano /etc/hosts.deny 
+```bash
+sudo nano /etc/hosts.allow
+```
+<img src="https://github.com/pedroaguiarbs/NFS/assets/68868816/3c387a97-86ba-414d-9d42-d8d7d5d8d7ea" height="450px">
 
-Escreveremos as seguintes linhas:
+1. Agora, basta reiniciarmos os serviço do NFS e verficarmos o seu status. Vamos fazer isso com os seguintes comandos:
 
-portmap: ALL
+```bash
+sudo /etc/init.d/nfs-kernel-server restart
+sudo /etc/init.d/nfs-kernel-server status
+```
 
-lockd: ALL
+<img src="https://github.com/pedroaguiarbs/NFS/assets/68868816/d24ea779-d536-4edb-a270-9699fd1e91bf" height="450px">
 
-mountd: ALL
+Assim finalizamos as configurações do lado do Servidor. Vamos agora configurar o Cliente.
 
-rquotad: ALL
+---
 
-Dessa forma 
-![image](https://github.com/pedroaguiarbs/NFS/assets/97918580/d8285545-c262-424c-ba3b-9439bb599f40)
+## 3. Configurando o Cliente NFS
 
-Agora vamos dar as liberações no arquivo hosts.allow
-Comando: #nano /etc/hosts.allow
+1. Primeiro vamos fazer a instalação e configuração dos pacotes necessários. Vamos instalar o pacote `nfs-common`. Mas antes, é sempre bom atualizar os pacotes da própria máquina.
 
-Escreveremos as seguintes linhas:
+```bash
+sudo apt update
+sudo apt install nfs-common
+```
 
-portmap: 192.168.2.0/24
+1. Em seguida, basta colocar comando abaixo para montar o compartilhamento do NFS entre o cliente e o servidor. 
 
-lockd: 192.168.2.0/24
+```bash
+sudo mount 172.25.124.104:/mnt/sharefolder /mnt/sharefolder
+```
+<img src="https://github.com/pedroaguiarbs/NFS/assets/68868816/3469aa1e-20cd-41fd-8d35-97901383865b" height="450px">
 
-rquotad 192.168.2.0/24
+Esse comando tem particularidades que variam de máquina para máquina. No meu caso cabe algumas explicações:
 
-mountd: 192.168.2.0/24
-statd: 192.168.2.0/24
+1. 172.25.124.104 :  Esse é o IP do meu servidor
+2. :/mnt/sharefolder : Esse é o caminho do diretorio criado no Servidor no qual estamos usando para fazer o compartilhamento
+3. /mnt/sharefolder : Foi o diretorio que eu criei na minha máquina que também será compartilhado. Por motivos de praticidade, os nomeei de forma igual para que ficasse mais fácil.
 
-Vamos dar a liberação para a nossa faixa de rede. 
+Pronto. Temos uma comunicação montada entre a o Servidor e o Cliente NFS.
 
-Com isso configurado, precisaremos reiniciar o serviço e vamos checar o status também 
-Comando: #/etc/init.d/nfs-kernel-server restart
-Comando: #/etc/init.d/nfs-kernel-server status
+---
 
-Dessa forma 
+## 4. Testes de Compartilhamento
 
-![image](https://github.com/pedroaguiarbs/NFS/assets/97918580/b7c85d28-2ad7-4cb4-b31d-74e0c621db15)
+Com a montagem feita com sucesso, vamos agora testar de fato se a conexão entre eles é perceptível. Vamos fazer isso encaminhando arquivos de diferentes tamanho do Cliente para o Servidor.
 
-Vemos que tudo funciona corretamente. 
+1. Depois de montado, vamos entrar no diretorio de compartilhamento
 
-Terminamos o lado do servidor. 
+```bash
+cd /mnt/sharefolder
+```
 
-### Lado do Cliente 
+1. A seguir, voce pode colar os comandos abaixo que cada um deles correspondem a criação de diferentes tamanhos de arquivo.
+
+```bash
+# Criando arquivos de tamanhos distintos
+dd if=/dev/zero of=arquivo_1MB bs=1M count=1
+dd if=/dev/zero of=arquivo_10MB bs=10M count=1
+dd if=/dev/zero of=arquivo_50MB bs=50M count=1
+dd if=/dev/zero of=arquivo_100MB bs=100M count=1
+dd if=/dev/zero of=arquivo_1GB bs=1G count=1
+dd if=/dev/zero of=arquivo_5GB bs=1G count=5
+dd if=/dev/zero of=arquivo_10GB bs=1G count=10
+```
+
+1. A partir de agora é esperar a criação deles.
+
+<img src="https://github.com/pedroaguiarbs/NFS/assets/68868816/679dd732-a141-443a-9eb7-343b1c0f211d" height="450px">
+
+Podemos verficar que todos eles estão sendo devidamente enviados ao servidor como mostra o print a seguir:
+
+<img src="https://github.com/pedroaguiarbs/NFS/assets/68868816/c2b1491e-5d45-4dd5-ae5d-ae2c673eda09" height="450px">
+
+## 5. Conclusão
+
+Neste trabalho, explorei a implementação e configuração de um sistema de arquivos compartilhado utilizando o protocolo NFS (Network File System). Através deste projeto, pude não apenas entender os fundamentos teóricos por trás do NFS, mas também aplicar esse conhecimento na prática, configurando tanto o servidor quanto o cliente para estabelecer uma comunicação eficiente. Durante o processo, foi essencial garantir que as configurações de permissões e firewall estivessem corretas para facilitar o acesso e a transferência de arquivos entre os sistemas.
+
+Ao subir arquivos de diferentes tamanhos no sistema compartilhado, pude testar a robustez e a eficiência do NFS em lidar com uma variedade de cargas de trabalho. Desde pequenos documentos até grandes conjuntos de dados, a implementação mostrou-se capaz de suportar operações de leitura e escrita de forma consistente. Esses testes não apenas validaram a funcionalidade do NFS, mas também destacaram a importância de otimizar configurações e recursos para garantir um desempenho ideal do sistema em ambientes de produção.
